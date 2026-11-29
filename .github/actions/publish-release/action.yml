@@ -36,7 +36,7 @@ runs:
   steps:
     - name: Attest build provenance
       if: inputs.attest == 'true'
-      uses: actions/attest@v4.2.1
+      uses: actions/attest@v4.2.2
       with:
         subject-path: ${{ inputs.assets-dir }}/**/*
     - name: Publish the release
