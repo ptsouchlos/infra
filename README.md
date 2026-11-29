@@ -178,7 +178,7 @@ See [tests/README.md](tests/README.md).
 | `cargo-check` | `working-directory`, `fmt`, `clippy`, `clippy-args`, `test`, `args` | `cargo fmt --check`, clippy, test (`args` goes to clippy and test, not fmt) |
 | `check-version` | `manifest-path`, `packages`, `tag`, `require-tag` | verifies workspace crates in `Cargo.toml` agree on one version, checks an optional tag matches `v<version>`, and outputs `version` and `tag` |
 | `build-docs` | `working-directory`, `doxyfile`, `html-dir`, `publish` | Doxygen + Graphviz, build, optional Pages deploy |
-| `update-infra` | `tag`, `token`, `branch` | moves the repo's infra embeds (and `@vN` action refs on a major) to a release, then opens or updates a PR |
+| `update-infra` | `tag`, `token`, `branch` | moves the repo's infra embeds and exact `@vX.Y.Z` infra refs to a release (floating `@vN` refs only on a major), relocks `actions.lock` when it exists, then opens or updates a PR |
 
 ```yaml
 jobs:
@@ -417,6 +417,17 @@ gh variable set INFRA_BOT_OWNERS -R ptsouchlos/infra --body '["ptsouchlos", "oth
 Unset, it notifies this repo's owner only.
 
 A drifted vendored file makes the step fail instead of being overwritten; fix it by hand.
+
+Infra refs pinned to an exact tag (`@v1.11.1`, as `actions.lock` needs) move to each release in the
+same PR as the embeds, so source and actions stay on one version. Keep Dependabot from opening a
+second PR for them in the consumer's `.github/dependabot.yml`:
+
+```yaml
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    ignore:
+      - dependency-name: "ptsouchlos/infra*"
+```
 
 ### Releasing
 

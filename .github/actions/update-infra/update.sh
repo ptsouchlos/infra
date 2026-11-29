@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Move every infra embed in the working tree to an infra release, and bump infra action refs when
-# the major version changes. Writes the PR title/body to GITHUB_OUTPUT; never forces embd.
+# Move every infra embed in the working tree to an infra release, move exact infra action refs to
+# it (floating `@vN` refs only on a major change), and relock actions.lock when refs moved.
+# Writes the PR title/body to GITHUB_OUTPUT; never forces embd.
 # Env: TAG (empty = latest non-prerelease), INFRA_REPO (default ptsouchlos/infra),
 #      INFRA_URL (git URL for tag lookup), DRY_RUN (print embd commands instead of running them).
 set -euo pipefail
@@ -57,18 +58,35 @@ for f in "${embeds[@]}"; do
   body+="- \`$dir\`: \`${old:0:7}\` → \`$tag\` (\`${target:0:7}\`)"$'\n'
 done
 
-# Rewrite `<repo>/.github/actions/<name>@vN` refs whose major differs from the release.
+# Rewrite infra action and reusable-workflow refs: an exact `@vX.Y.Z` pin moves to the release tag,
+# and a floating `@vN` moves to the release's major (so a minor release leaves it alone).
+ref_re="($repo/\.github/(actions/[A-Za-z0-9_-]+|workflows/[A-Za-z0-9_.-]+))"
 bumped=""
+major_bump=""
 if [ -d .github/workflows ]; then
   while IFS= read -r wf; do
-    if grep -Eq "$repo/\.github/actions/[A-Za-z0-9_-]+@v[0-9]+" "$wf" \
-       && grep -E "$repo/\.github/actions/[A-Za-z0-9_-]+@v[0-9]+" "$wf" | grep -Evq "@$major([^0-9]|$)"; then
-      # -i.bak and rm: GNU and BSD sed disagree on a bare -i.
-      sed -E -i.bak "s#($repo/\.github/actions/[A-Za-z0-9_-]+)@v[0-9]+#\1@$major#g" "$wf"
-      rm -f "$wf.bak"
-      bumped+="- \`$wf\`: action refs → \`@$major\`"$'\n'
+    # -i.bak and cmp: GNU and BSD sed disagree on a bare -i.
+    sed -E -i.bak \
+      -e "s#$ref_re@v[0-9]+\.[0-9]+\.[0-9]+([^0-9A-Za-z.+-]|\$)#\1@$tag\3#g" \
+      -e "s#$ref_re@v[0-9]+([^0-9.]|\$)#\1@$major\3#g" "$wf"
+    if ! cmp -s "$wf" "$wf.bak"; then
+      bumped+="- \`$wf\`: infra refs → \`@$tag\` (exact pins) / \`@$major\` (floating)"$'\n'
+      # A ref on another major means breaking input changes may apply.
+      grep -Eq "$ref_re@v[0-9]" "$wf.bak" \
+        && grep -E "$ref_re@v[0-9]+" "$wf.bak" | grep -Evq "@$major([^0-9]|$)" \
+        && major_bump=1
     fi
+    rm -f "$wf.bak"
   done < <(find .github/workflows -name '*.yml' -o -name '*.yaml' | sort)
+fi
+
+# Moved `uses:` refs need new lockfile pins, or the lockfile check fails on the PR.
+if [ -n "$bumped" ] && [ -f .github/workflows/actions.lock ]; then
+  if [ -n "${DRY_RUN:-}" ]; then
+    echo "+ gh actions-lock"
+  else
+    gh actions-lock
+  fi
 fi
 
 if [ ${#changed[@]} -eq 0 ] && [ -z "$bumped" ]; then
@@ -86,6 +104,6 @@ fi
   echo
   [ -z "$body" ] || printf '%s\n' "$body"
   [ -z "$bumped" ] || printf '%s\n' "$bumped"
-  [ -z "$bumped" ] || echo "Major version change: read the release notes for breaking input changes."
+  [ -z "$major_bump" ] || echo "Major version change: read the release notes for breaking input changes."
   echo "EOF_BODY"
 } >>"$out"
