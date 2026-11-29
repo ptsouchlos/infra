@@ -341,7 +341,9 @@ class UpdateInfraScript(unittest.TestCase):
         (self.bin / "embd").write_text(
             f'#!/usr/bin/env bash\necho "$@" >> "{self.calls}"\n'
             '[ -z "${FAKE_EMBD_FAIL:-}" ] || { echo "local modifications" >&2; exit 1; }\n')
-        (self.bin / "gh").write_text('#!/usr/bin/env bash\necho "${FAKE_LATEST:-v1.0.0}"\n')
+        self.gh_calls = tmp / "gh-calls"
+        (self.bin / "gh").write_text(
+            f'#!/usr/bin/env bash\necho "$@" >> "{self.gh_calls}"\necho "${{FAKE_LATEST:-v1.0.0}}"\n')
         for f in self.bin.iterdir():
             f.chmod(0o755)
         # The consumer repo.
@@ -410,6 +412,51 @@ class UpdateInfraScript(unittest.TestCase):
         text = self.workflow()
         self.assertIn("ptsouchlos/infra/.github/actions/setup-rust@v2", text)
         self.assertIn("actions/checkout@v1", text)
+
+    def write_exact_pins(self, version):
+        self.workflow_path().write_text(
+            f"steps:\n  - uses: ptsouchlos/infra/.github/actions/setup-rust@{version}\n"
+            f"  - uses: ptsouchlos/infra/.github/actions/cargo-release@{version}\n"
+            "  - uses: actions/checkout@v1.2.3\n"
+            f"jobs:\n  rust:\n    uses: ptsouchlos/infra/.github/workflows/rust-build.yml@{version}\n")
+
+    def test_minor_release_moves_exact_pins_to_the_tag(self):
+        self.write_exact_pins("v0.9.0")
+        (self.repo / "infra" / ".embd").write_text(
+            embd_file("git@github.com:ptsouchlos/infra.git", "b" * 40))
+        self.run_update(TAG="v1.0.0")
+        text = self.workflow()
+        self.assertIn("setup-rust@v1.0.0\n", text)
+        self.assertIn("cargo-release@v1.0.0\n", text)
+        self.assertIn("rust-build.yml@v1.0.0\n", text)
+        self.assertIn("actions/checkout@v1.2.3\n", text)
+
+    def test_major_release_moves_exact_pins_to_the_tag(self):
+        self.write_exact_pins("v1.0.0")
+        self.run_update(TAG="v2.0.0")
+        text = self.workflow()
+        self.assertIn("setup-rust@v2.0.0\n", text)
+        self.assertNotIn("@v2.0.0.0", text)
+        self.assertIn("Major version change", self.out.read_text())
+
+    def test_same_major_move_has_no_major_warning(self):
+        self.write_exact_pins("v1.5.0")
+        self.run_update(TAG="v1.0.0")
+        self.assertIn("changed=true", self.out.read_text())
+        self.assertNotIn("Major version change", self.out.read_text())
+
+    def test_moved_refs_relock_the_lockfile(self):
+        self.write_exact_pins("v0.9.0")
+        (self.repo / ".github" / "workflows" / "actions.lock").write_text("version: 'v0.0.3'\n")
+        self.run_update(TAG="v1.0.0")
+        self.assertIn("actions-lock", self.gh_calls.read_text())
+
+    def test_unmoved_refs_do_not_relock(self):
+        self.write_exact_pins("v1.0.0")
+        (self.repo / ".github" / "workflows" / "actions.lock").write_text("version: 'v0.0.3'\n")
+        self.run_update(TAG="v1.0.0")
+        calls = self.gh_calls.read_text() if self.gh_calls.exists() else ""
+        self.assertNotIn("actions-lock", calls)
 
     def test_drift_fails_loudly_and_is_not_forced(self):
         result = self.run_update(TAG="v2.0.0", FAKE_EMBD_FAIL="1")

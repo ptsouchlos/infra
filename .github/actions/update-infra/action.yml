@@ -20,6 +20,12 @@ runs:
     - name: Let git reach infra over HTTPS
       shell: bash
       run: git config --global url."https://github.com/".insteadOf "git@github.com:"
+    - name: Install gh-actions-lock
+      if: hashFiles('.github/workflows/actions.lock') != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: gh extension install github/gh-actions-lock --pin v0.5.1
     - name: Update embeds and action refs
       id: update
       shell: bash
