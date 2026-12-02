@@ -71,7 +71,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           lfs: ${{ inputs.lfs }}
-      - uses: ptsouchlos/infra/.github/actions/setup-rust@v1
+      - uses: $/.github/actions/setup-rust
         with:
           toolchain: ${{ inputs.toolchain }}
           components: llvm-tools-preview

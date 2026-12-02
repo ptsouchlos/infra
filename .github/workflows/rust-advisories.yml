@@ -37,7 +37,7 @@ jobs:
         with:
           lfs: ${{ inputs.lfs }}
           persist-credentials: false
-      - uses: ptsouchlos/infra/.github/actions/cargo-deps@v1
+      - uses: $/.github/actions/cargo-deps
         with:
           deny-checks: advisories
           deny-args: ${{ inputs.deny-args }}

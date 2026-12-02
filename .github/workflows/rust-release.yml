@@ -193,7 +193,7 @@ jobs:
       version: ${{ steps.check.outputs.version }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: ptsouchlos/infra/.github/actions/check-version@v1
+      - uses: $/.github/actions/check-version
         id: check
         with:
           manifest-path: ${{ inputs.manifest-path }}
@@ -219,11 +219,11 @@ jobs:
         run: |
           read -r -a deps <<< "$LINUX_DEPS"
           sudo apt-get update && sudo apt-get install -y "${deps[@]}"
-      - uses: ptsouchlos/infra/.github/actions/setup-rust@v1
+      - uses: $/.github/actions/setup-rust
         with:
           components: ""
           targets: ${{ matrix.target }}
-      - uses: ptsouchlos/infra/.github/actions/cargo-release@v1
+      - uses: $/.github/actions/cargo-release
         id: pkg
         with:
           target: ${{ matrix.target }}
@@ -265,7 +265,7 @@ jobs:
       - name: Mark binaries executable
         shell: bash
         run: chmod +x bins/*
-      - uses: ptsouchlos/infra/.github/actions/package-nfpm@v1
+      - uses: $/.github/actions/package-nfpm
         with:
           config: ${{ inputs.nfpm-config }}
           bin-dir: bins
@@ -301,7 +301,7 @@ jobs:
       - name: Mark binaries executable
         shell: bash
         run: chmod +x bins/*
-      - uses: ptsouchlos/infra/.github/actions/package-appimage@v1
+      - uses: $/.github/actions/package-appimage
         with:
           bin-dir: bins
           exe: ${{ inputs.appimage-exe }}
@@ -338,7 +338,7 @@ jobs:
       - name: Mark binaries executable
         shell: bash
         run: chmod +x bins/*
-      - uses: ptsouchlos/infra/.github/actions/package-flatpak@v1
+      - uses: $/.github/actions/package-flatpak
         with:
           manifest: ${{ inputs.flatpak-manifest }}
           bin-dir: bins
@@ -371,7 +371,7 @@ jobs:
       - name: Mark binaries executable
         shell: bash
         run: chmod +x bins/*
-      - uses: ptsouchlos/infra/.github/actions/package-macos@v1
+      - uses: $/.github/actions/package-macos
         with:
           bin-dir: bins
           exe: ${{ inputs.macos-exe }}
@@ -411,7 +411,7 @@ jobs:
         with:
           name: bins-windows-${{ matrix.arch }}
           path: bins
-      - uses: ptsouchlos/infra/.github/actions/package-windows@v1
+      - uses: $/.github/actions/package-windows
         with:
           bin-dir: bins
           wxs: ${{ inputs.windows-wxs }}
@@ -459,7 +459,7 @@ jobs:
         with:
           pattern: asset-*
           path: assets
-      - uses: ptsouchlos/infra/.github/actions/release-manifest@v1
+      - uses: $/.github/actions/release-manifest
         id: manifest
         with:
           assets-dir: assets
@@ -474,7 +474,7 @@ jobs:
           if-no-files-found: error
       - name: Publish GitHub release
         if: inputs.publish && startsWith(github.ref, 'refs/tags/v')
-        uses: ptsouchlos/infra/.github/actions/publish-release@v1
+        uses: $/.github/actions/publish-release
         with:
           assets-dir: assets
           manifest: ${{ steps.manifest.outputs.manifest }}

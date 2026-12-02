@@ -20,38 +20,43 @@ workflows:
         - 'swatinem/rust-cache@v2.9.3'
         - 'taiki-e/install-action@v2'
     '.github/workflows/cpp-build.yml':
+        - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
-        - 'ptsouchlos/infra@v1'
+        - 'hendrikmuhs/ccache-action@v1.2.26'
+        - 'ilammy/msvc-dev-cmd@v1.13.0'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
     '.github/workflows/rust-advisories.yml':
         - 'actions/checkout@v7.0.1'
-        - 'ptsouchlos/infra@v1'
+        - 'bnjbvr/cargo-machete@v0.10.1'
+        - 'embarkstudios/cargo-deny-action@v2.1.4'
     '.github/workflows/rust-build.yml':
         - 'actions/checkout@v7.0.1'
-        - 'ptsouchlos/infra@v1'
+        - 'extractions/setup-just@v4.0.0'
+        - 'swatinem/rust-cache@v2.9.3'
+        - 'taiki-e/install-action@v2'
     '.github/workflows/rust-crap.yml':
         - 'actions/checkout@v7.0.1'
+        - 'extractions/setup-just@v4.0.0'
         - 'minikin/cargo-crap@v1'
-        - 'ptsouchlos/infra@v1'
+        - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/rust-release.yml':
+        - 'actions/attest@v4.2.2'
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.2'
-        - 'ptsouchlos/infra@v1'
+        - 'extractions/setup-just@v4.0.0'
+        - 'softprops/action-gh-release@v3.0.4'
+        - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/update-infra.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
-        - 'ptsouchlos/infra@v1'
+        - 'peter-evans/create-pull-request@v8'
+        - 'ptsouchlos/embd@v0'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7.0.1'
 dependencies:
-    'actions/attest@v4.2.1':
-        ref: 'v4.2.1'
-        commit: 'sha1-508db95dd578ae2727ebd6217d5ba78e4fbda05d'
-        owner_id: 44036562
-        repo_id: 760701061
     'actions/attest@v4.2.2':
         ref: 'v4.2.2'
         commit: 'sha1-1e69f48acb82d1966a394da916b4c1698aa569d6'
@@ -114,16 +119,6 @@ dependencies:
         commit: 'sha1-431e75731b681a69a4cfdeb1315b505778bb5c70'
         owner_id: 1180019
         repo_id: 420777439
-    'bnjbvr/cargo-machete@v0.9.2':
-        ref: 'v0.9.2'
-        commit: 'sha1-ac30a525c0a8d163a92d727b3ff079ee3f6ecb08'
-        owner_id: 1180019
-        repo_id: 420777439
-    'embarkstudios/cargo-deny-action@v2.1.1':
-        ref: 'v2.1.1'
-        commit: 'sha1-3c6349835b2b7b196a839186cb8b78e02f7b5f25'
-        owner_id: 44887257
-        repo_id: 228054692
     'embarkstudios/cargo-deny-action@v2.1.4':
         ref: 'v2.1.4'
         commit: 'sha1-81891abc19297b21343b15ef67dc61e4aea74fda'
@@ -141,11 +136,6 @@ dependencies:
         repo_id: 258510356
         uses:
             - 'extractions/setup-crate@0551596312d4008a6dfbc4d3c38fa20eaef46d2d'
-    'hendrikmuhs/ccache-action@v1.2.25':
-        ref: 'v1.2.25'
-        commit: 'sha1-dbeefd73e8e2ffc1bbc412570072735eb4db3607'
-        owner_id: 7126422
-        repo_id: 319035161
     'hendrikmuhs/ccache-action@v1.2.26':
         ref: 'v1.2.26'
         commit: 'sha1-e91f31892a1d1b8c44424b1a94c0b7f52d337168'
@@ -174,24 +164,6 @@ dependencies:
         commit: 'sha1-5c5c93db6608cf3b9a71e21df9a766f0348edc15'
         owner_id: 6591180
         repo_id: 1154141989
-    'ptsouchlos/infra@v1':
-        ref: 'v1'
-        commit: 'sha1-3a9101079fe67a0bfe77c220f3ffbe20c55a7d96'
-        owner_id: 6591180
-        repo_id: 1270714317
-        uses:
-            - 'actions/attest@v4.2.1'
-            - 'actions/cache@v6.1.0'
-            - 'bnjbvr/cargo-machete@v0.9.2'
-            - 'embarkstudios/cargo-deny-action@v2.1.1'
-            - 'extractions/setup-just@v4.0.0'
-            - 'hendrikmuhs/ccache-action@v1.2.25'
-            - 'ilammy/msvc-dev-cmd@v1.13.0'
-            - 'peter-evans/create-pull-request@v8'
-            - 'ptsouchlos/embd@v0'
-            - 'softprops/action-gh-release@v3.0.4'
-            - 'swatinem/rust-cache@v2.9.3'
-            - 'taiki-e/install-action@v2'
     'softprops/action-gh-release@v3.0.4':
         ref: 'v3.0.4'
         commit: 'sha1-8a0cd651e5b2365bd640854a3fa5dfc70e4875f3'
