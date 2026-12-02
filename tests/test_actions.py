@@ -216,6 +216,23 @@ class SetupCppScript(unittest.TestCase):
         self.assertNotIn("bootstrap-vcpkg.sh", result.stdout)
         self.assertIn("VCPKG_ROOT=", gh_env)
 
+    def test_wild_linker_goes_on_path_with_an_ld_wild_link(self):
+        with tempfile.TemporaryDirectory() as d:
+            gh_path = Path(d) / "path"
+            result, _ = self.run_install(RUNNER_OS="Linux", COMPILER="gcc", LINKER="wild",
+                                         RUNNER_TEMP=d, GITHUB_PATH=str(gh_path))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("ld.wild", result.stdout)
+            self.assertTrue(gh_path.read_text().strip().endswith("wild-bin"))
+
+    def test_mold_linker_is_installed_on_linux(self):
+        result, _ = self.run_install(RUNNER_OS="Linux", COMPILER="gcc", LINKER="mold")
+        self.assertIn("apt-get install -y mold", result.stdout)
+
+    def test_unknown_linker_is_rejected(self):
+        result, _ = self.run_install(RUNNER_OS="Linux", COMPILER="gcc", LINKER="gold")
+        self.assertNotEqual(result.returncode, 0)
+
     def test_vcpkg_keeps_an_existing_vcpkg_root(self):
         result, gh_env = self.run_install(RUNNER_OS="Linux", COMPILER="gcc", VCPKG="true",
                                           VCPKG_ROOT="/opt/vcpkg")
@@ -253,6 +270,46 @@ class SetupRustScript(unittest.TestCase):
     def test_musl_tools_are_linux_only(self):
         r = self.run_install(RUNNER_OS="macOS", TARGETS="x86_64-unknown-linux-musl")
         self.assertNotIn("apt-get", r.stdout)
+
+    def run_linker(self, linker, **env):
+        with tempfile.TemporaryDirectory() as d:
+            gh_env = Path(d) / "env"
+            r = self.run_install(LINKER=linker, GITHUB_ENV=str(gh_env), RUNNER_TEMP=d, **env)
+            return r, gh_env.read_text() if gh_env.exists() else ""
+
+    def test_default_linker_installs_nothing(self):
+        r, gh_env = self.run_linker("default")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("mold", r.stdout)
+        self.assertNotIn("wild", r.stdout)
+        self.assertEqual(gh_env, "")
+
+    def test_mold_is_installed_and_added_to_rustflags(self):
+        r, gh_env = self.run_linker("mold")
+        self.assertIn("apt-get install -y mold", r.stdout)
+        self.assertIn("RUSTFLAGS=-C link-arg=-fuse-ld=mold\n", gh_env)
+
+    def test_mold_keeps_existing_rustflags(self):
+        r, gh_env = self.run_linker("mold", RUSTFLAGS="-D warnings")
+        self.assertIn("RUSTFLAGS=-D warnings -C link-arg=-fuse-ld=mold\n", gh_env)
+
+    def test_wild_is_downloaded_and_found_through_an_ld_symlink(self):
+        r, gh_env = self.run_linker("wild")
+        self.assertIn("wild-linker-0.11.0-", r.stdout)
+        self.assertIn("ln -sf", r.stdout)
+        self.assertRegex(gh_env, r"RUSTFLAGS=-C link-arg=-B.*/wild-bin\n")
+
+    def test_linkers_warn_and_do_nothing_off_linux(self):
+        r, gh_env = self.run_linker("mold", RUNNER_OS="macOS")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("::warning::", r.stdout)
+        self.assertNotIn("apt-get", r.stdout)
+        self.assertEqual(gh_env, "")
+
+    def test_unknown_linker_is_rejected(self):
+        r, _ = self.run_linker("gold")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("linker must be default, mold or wild", r.stdout + r.stderr)
 
 
 @unittest.skipIf(sys.platform == "win32", "uses a fake gh on PATH")

@@ -1,5 +1,5 @@
 name: Build with CMake
-description: Configure, build, test and optionally install a CMake project with Ninja, with optional ccache and CPM caches.
+description: Configure, build, test and optionally install a CMake project with Ninja, with optional ccache, kache and CPM caches.
 inputs:
   source-dir:
     description: Directory containing the top-level CMakeLists.txt.
@@ -25,6 +25,9 @@ inputs:
   ccache:
     description: Cache compilations with ccache.
     default: "false"
+  kache:
+    description: Cache C and C++ compiles with kache (wraps CC and CXX); use instead of ccache.
+    default: "false"
   cpm-cache:
     description: Cache CPM downloads in .cpm-cache.
     default: "false"
@@ -36,6 +39,12 @@ runs:
       uses: hendrikmuhs/ccache-action@v1.2.26
       with:
         key: ${{ runner.os }}-${{ env.CC }}-${{ inputs.build-type }}
+    - name: Cache compiles with kache
+      if: inputs.kache == 'true'
+      uses: kunobi-ninja/kache-action@v1
+      with:
+        cache-c-cpp: "true"
+        manifest-key: ${{ runner.os }}-${{ env.CC }}-${{ inputs.build-type }}
     - name: Restore the CPM cache
       if: inputs.cpm-cache == 'true'
       uses: actions/cache@v6.1.0

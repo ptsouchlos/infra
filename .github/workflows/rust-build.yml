@@ -40,6 +40,10 @@ on:
         description: Space-separated rustup targets to install.
         type: string
         default: ""
+      linker:
+        description: "Linux only: link with default, mold or wild."
+        type: string
+        default: default
       test:
         description: Run `just test` after each build.
         type: boolean
@@ -84,6 +88,7 @@ jobs:
           toolchain: ${{ matrix.toolchain }}
           components: ${{ inputs.components }}
           targets: ${{ inputs.targets }}
+          linker: ${{ inputs.linker }}
           just: "true"
       - uses: $/.github/actions/cargo-build
         with:

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Install a C++ toolchain on a GitHub runner and export CC/CXX.
 # Inputs arrive as environment variables so the action and the unit tests share one path:
-#   COMPILER (gcc|clang|appleclang|msvc), VERSION, CMAKE_VERSION, VCPKG, RUNNER_OS, GITHUB_ENV
+#   COMPILER (gcc|clang|appleclang|msvc), VERSION, CMAKE_VERSION, VCPKG, LINKER (default|mold|wild),
+#   RUNNER_OS, RUNNER_TEMP, GITHUB_ENV, GITHUB_PATH
 #   DRY_RUN=1 prints the commands instead of running them.
 set -euo pipefail
 
@@ -10,6 +11,10 @@ set -euo pipefail
 : "${VERSION:=}"
 : "${CMAKE_VERSION:=}"
 : "${VCPKG:=false}"
+: "${LINKER:=default}"
+: "${RUNNER_TEMP:=/tmp}"
+: "${GITHUB_PATH:=/dev/null}"
+: "${WILD_VERSION:=0.11.0}"
 : "${GITHUB_ENV:=/dev/null}"
 : "${DRY_RUN:=0}"
 
@@ -140,3 +145,35 @@ if [ "$VCPKG" = true ]; then
     fi
     echo "VCPKG_ROOT=$root" >>"$GITHUB_ENV"
 fi
+
+# Linker: mold and wild are Linux-only. This installs the binary; the build selects it
+# (pt_configure_linker with PT_USER_LINKER_OPTION=MOLD or WILD).
+case "$LINKER" in
+    default) ;;
+    mold | wild)
+        if [ "$RUNNER_OS" != Linux ]; then
+            echo "::warning::linker '$LINKER' is only supported on Linux; keeping the default linker on $RUNNER_OS"
+        elif [ "$LINKER" = mold ]; then
+            run sudo apt-get update
+            run sudo apt-get install -y mold
+        else
+            case "$(uname -m)" in
+                aarch64 | arm64) arch=aarch64 ;;
+                *) arch=x86_64 ;;
+            esac
+            dir="$RUNNER_TEMP/wild-bin"
+            tarball="wild-linker-$WILD_VERSION-$arch-unknown-linux-musl.tar.gz"
+            run mkdir -p "$dir"
+            run curl -fsSL --retry 3 -o "$dir/wild.tar.gz" \
+                "https://github.com/wild-linker/wild/releases/download/$WILD_VERSION/$tarball"
+            run tar -xzf "$dir/wild.tar.gz" -C "$dir" --strip-components=1
+            # Clang looks for ld.wild when given -fuse-ld=wild.
+            run ln -sf "$dir/wild" "$dir/ld.wild"
+            echo "$dir" >>"$GITHUB_PATH"
+        fi
+        ;;
+    *)
+        echo "::error::linker must be default, mold or wild, got '$LINKER'" >&2
+        exit 1
+        ;;
+esac

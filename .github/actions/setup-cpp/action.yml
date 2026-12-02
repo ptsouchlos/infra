@@ -1,5 +1,5 @@
 name: Set up C++
-description: Install a C++ compiler, CMake and Ninja, and export CC/CXX (and optionally VCPKG_ROOT).
+description: Install a C++ compiler, CMake and Ninja, optionally the mold or wild linker, and export CC/CXX (and optionally VCPKG_ROOT).
 inputs:
   compiler:
     description: "Compiler: gcc or clang (Linux), appleclang (macOS), msvc or clang (Windows)."
@@ -12,6 +12,12 @@ inputs:
   cmake-version:
     description: Exact CMake version to install with pip. Empty keeps the runner's CMake.
     default: ""
+  linker:
+    description: >-
+      Linux only: install the mold or wild linker (default installs none). Select it in the build
+      with pt_configure_linker and PT_USER_LINKER_OPTION=MOLD or WILD. wild also needs CMake 4.4+
+      or Clang (GCC before 16 cannot use it through CMake).
+    default: default
   vcpkg:
     description: Export VCPKG_ROOT, cloning and bootstrapping vcpkg unless the job already set it.
     default: "false"
@@ -25,6 +31,8 @@ runs:
         VERSION: ${{ inputs.version }}
         CMAKE_VERSION: ${{ inputs.cmake-version }}
         VCPKG: ${{ inputs.vcpkg }}
+        LINKER: ${{ inputs.linker }}
+        RUNNER_TEMP: ${{ runner.temp }}
       run: bash "${{ github.action_path }}/install.sh"
     - name: Set up the MSVC environment
       if: runner.os == 'Windows'
