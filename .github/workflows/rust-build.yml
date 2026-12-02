@@ -79,13 +79,13 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           lfs: ${{ inputs.lfs }}
-      - uses: ptsouchlos/infra/.github/actions/setup-rust@v1
+      - uses: $/.github/actions/setup-rust
         with:
           toolchain: ${{ matrix.toolchain }}
           components: ${{ inputs.components }}
           targets: ${{ inputs.targets }}
           just: "true"
-      - uses: ptsouchlos/infra/.github/actions/cargo-build@v1
+      - uses: $/.github/actions/cargo-build
         with:
           build-type: ${{ matrix.build-type }}
           working-directory: ${{ inputs.working-directory }}

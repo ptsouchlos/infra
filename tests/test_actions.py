@@ -486,14 +486,34 @@ class UpdateInfraWorkflow(unittest.TestCase):
         self.assertRegex(text, r"(?m)^  workflow_call:")
         self.assertRegex(text, r"(?m)^      tag:")
         self.assertRegex(text, r"(?m)^      INFRA_BOT_PRIVATE_KEY:")
-        self.assertIn("ptsouchlos/infra/.github/actions/update-infra@v", text)
+        self.assertIn("uses: $/.github/actions/update-infra\n", text)
         self.assertIn("tag: ${{ inputs.tag }}", text)
 
     def test_third_party_actions_are_version_pinned(self):
         text = self.path.read_text(encoding="utf-8")
-        for ref in re.findall(r"(?m)^\s*-?\s*uses:\s*(\S+)", text):
+        for ref in third_party_refs(text):
             with self.subTest(uses=ref):
                 self.assertRegex(ref, r"@v\d")
+
+
+def third_party_refs(text):
+    """`uses:` refs other than `$/` same-commit references to this repo's own actions."""
+    return [ref for ref in re.findall(r"(?m)^\s*-?\s*uses:\s*(\S+)", text)
+            if not ref.startswith("$/")]
+
+
+class ReusableWorkflowsUseSameCommitActions(unittest.TestCase):
+    # A caller runs a reusable workflow under infra's lockfile, which pins a tag like `@v1` to one
+    # commit, so `ptsouchlos/infra/.github/actions/<name>@v1` would keep running that commit's
+    # action after `v1` moves. `$/` runs the action from the workflow's own commit.
+    def test_no_reusable_workflow_references_infra_actions_by_tag(self):
+        for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            text = path.read_text(encoding="utf-8")
+            if "workflow_call:" not in text:
+                continue
+            with self.subTest(workflow=path.name):
+                self.assertNotRegex(
+                    text, r"(?m)^\s*-?\s*uses:\s*ptsouchlos/infra/\.github/actions/")
 
 
 def can_reach(host, port=443):
@@ -897,17 +917,18 @@ class RustBuildWorkflow(unittest.TestCase):
     def test_lfs_input_defaults_off_and_reaches_the_checkout(self):
         self.assertRegex(self.text, r"(?ms)^      lfs:\n.*?default: false")
         checkout = self.text.index("actions/checkout@v")
-        self.assertIn("lfs: ${{ inputs.lfs }}", self.text[checkout:self.text.index("setup-rust@v")])
+        self.assertIn("lfs: ${{ inputs.lfs }}",
+                      self.text[checkout:self.text.index("$/.github/actions/setup-rust")])
 
     def test_runs_setup_rust_with_just_then_cargo_build(self):
-        setup = self.text.index("actions/setup-rust@v")
-        build = self.text.index("actions/cargo-build@v")
+        setup = self.text.index("$/.github/actions/setup-rust")
+        build = self.text.index("$/.github/actions/cargo-build")
         self.assertLess(setup, build)
         self.assertIn('just: "true"', self.text)
         self.assertIn("build-type: ${{ matrix.build-type }}", self.text)
 
     def test_third_party_actions_are_version_pinned(self):
-        for ref in re.findall(r"(?m)^\s*-?\s*uses:\s*(\S+)", self.text):
+        for ref in third_party_refs(self.text):
             with self.subTest(uses=ref):
                 self.assertRegex(ref, r"@v\d")
 
@@ -925,12 +946,12 @@ class RustAdvisoriesWorkflow(unittest.TestCase):
                 self.assertRegex(self.text, rf"(?m)^      {name}:")
 
     def test_runs_cargo_deps_with_advisories_only(self):
-        self.assertIn("ptsouchlos/infra/.github/actions/cargo-deps@v1", self.text)
+        self.assertIn("uses: $/.github/actions/cargo-deps\n", self.text)
         self.assertIn("deny-checks: advisories", self.text)
         self.assertIn('machete: "false"', self.text)
 
     def test_third_party_actions_are_version_pinned(self):
-        for ref in re.findall(r"(?m)^\s*-?\s*uses:\s*(\S+)", self.text):
+        for ref in third_party_refs(self.text):
             with self.subTest(uses=ref):
                 self.assertRegex(ref, r"@v\d")
 
@@ -984,14 +1005,14 @@ class RustCrapWorkflow(unittest.TestCase):
         self.assertIn("pull-requests: write", self.text)
 
     def test_runs_setup_rust_then_cargo_crap(self):
-        setup = self.text.index("actions/setup-rust@v")
+        setup = self.text.index("$/.github/actions/setup-rust")
         crap = self.text.index("minikin/cargo-crap@v")
         self.assertLess(setup, crap)
         self.assertIn("components: llvm-tools-preview", self.text)
         self.assertIn("lfs: ${{ inputs.lfs }}", self.text)
 
     def test_third_party_actions_are_version_pinned(self):
-        for ref in re.findall(r"(?m)^\s*-?\s*uses:\s*(\S+)", self.text):
+        for ref in third_party_refs(self.text):
             with self.subTest(uses=ref):
                 self.assertRegex(ref, r"@v\d")
 
