@@ -409,9 +409,12 @@ Per consumer repo, install the App on it and run:
 
 ```sh
 gh repo edit R --add-topic uses-infra
-gh variable set INFRA_BOT_APP_ID -R R
+gh variable set INFRA_BOT_CLIENT_ID -R R
 gh secret set INFRA_BOT_PRIVATE_KEY -R R < key.pem
 ```
+
+`INFRA_BOT_CLIENT_ID` is the App's client ID, from its settings page. Repos that already set
+`INFRA_BOT_APP_ID` keep working; it is read when the client ID is unset.
 
 A release notifies consumers one installation at a time. For consumers outside this repo's owner,
 install the App on their account or organization too, and list every owner in infra's
