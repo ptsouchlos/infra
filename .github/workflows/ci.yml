@@ -914,6 +914,20 @@ jobs:
           base: ""
           comment: "false"
 
+  # The real deletion; its log shows the space before and after.
+  free-disk-space:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/free-disk-space
+      - name: Check the SDKs are gone and the tool cache is not
+        shell: bash
+        run: |
+          for dir in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup; do
+            test ! -e "$dir"
+          done
+          test -d /opt/hostedtoolcache
+
   docs:
     runs-on: ubuntu-latest
     steps:

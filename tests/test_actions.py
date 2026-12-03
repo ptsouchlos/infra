@@ -46,7 +46,8 @@ class ActionStructure(unittest.TestCase):
             {"setup-cpp", "cmake-build", "setup-rust", "cargo-check", "cargo-build",
              "cargo-deps", "cargo-crap", "build-docs", "update-infra", "check-version",
              "cargo-release", "package-nfpm", "package-appimage", "package-flatpak",
-             "package-macos", "package-windows", "release-manifest", "publish-release"},
+             "package-macos", "package-windows", "release-manifest", "publish-release",
+             "free-disk-space"},
         )
 
     def test_every_action_is_composite_and_documented(self):
@@ -77,6 +78,43 @@ class ActionStructure(unittest.TestCase):
             for ref in re.findall(r"(?m)^\s*-?\s*uses:\s*(\S+)", text):
                 with self.subTest(action=f.parent.name, uses=ref):
                     self.assertRegex(ref, r"@v\d")
+
+
+class FreeDiskSpaceScript(unittest.TestCase):
+    script = ACTIONS / "free-disk-space" / "free.sh"
+
+    def run_free(self, **env):
+        base = {"DRY_RUN": "1", "RUNNER_OS": "Linux",
+                "RUNNER_ENVIRONMENT": "github-hosted",
+                "DOTNET": "true", "ANDROID": "true", "HASKELL": "true"}
+        return run_script(self.script, {**base, **env})
+
+    def test_deletes_every_sdk_by_default(self):
+        result = self.run_free()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "+ sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup\n",
+            result.stdout,
+        )
+
+    def test_a_disabled_sdk_is_kept(self):
+        result = self.run_free(DOTNET="false")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("dotnet", result.stdout)
+        self.assertIn("/usr/local/lib/android", result.stdout)
+
+    def test_nothing_selected_deletes_nothing(self):
+        result = self.run_free(DOTNET="false", ANDROID="false", HASKELL="false")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("rm -rf", result.stdout)
+
+    def test_other_runners_are_left_alone(self):
+        for env in ({"RUNNER_OS": "macOS"}, {"RUNNER_ENVIRONMENT": "self-hosted"}):
+            with self.subTest(**env):
+                result = self.run_free(**env)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("::warning::", result.stdout)
+                self.assertNotIn("rm -rf", result.stdout)
 
 
 class SetupCppScript(unittest.TestCase):

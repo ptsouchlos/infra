@@ -183,6 +183,7 @@ See [tests/README.md](tests/README.md).
 | `cargo-crap` | `working-directory`, `args`, `coverage-args`, `lcov`, `baseline`, `base`, `fail-regression`, `fail-above`, `comment`, `comment-marker`, `github-token` | runs `minikin/cargo-crap` (via `cargo llvm-cov` unless `lcov` is given), compares PRs against their base commit, posts/updates a PR comment (needs `pull-requests: write`), and gates on regressions (`fail-regression: "true"`) or threshold (`fail-above: "false"`); outputs `crappy`, `regressed`, `report` |
 | `cargo-check` | `working-directory`, `fmt`, `clippy`, `clippy-args`, `test`, `args` | `cargo fmt --check`, clippy, test (`args` goes to clippy and test, not fmt) |
 | `check-version` | `manifest-path`, `packages`, `tag`, `require-tag` | verifies workspace crates in `Cargo.toml` agree on one version, checks an optional tag matches `v<version>`, and outputs `version` and `tag` |
+| `free-disk-space` | `dotnet`, `android`, `haskell` | deletes those preinstalled SDKs (all by default) and prints `df -h /` before and after; run it before a large build; GitHub-hosted Linux runners only (a warning elsewhere) |
 | `build-docs` | `working-directory`, `doxyfile`, `html-dir`, `publish` | Doxygen + Graphviz, build, optional Pages deploy |
 | `update-infra` | `tag`, `token`, `branch` | moves the repo's infra embeds and exact `@vX.Y.Z` infra refs to a release (floating `@vN` refs only on a major), relocks `actions.lock` when it exists, then opens or updates a PR |
 
