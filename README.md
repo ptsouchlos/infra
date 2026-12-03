@@ -36,7 +36,7 @@ must run before the targets it should affect are created, as must `pt_enable_ipo
 | `coverage` | `pt_enable_coverage(iface_target)` (`--coverage` on GNU, `-fprofile-instr-generate -fcoverage-mapping` on Clang) |
 | `hardening` | `pt_enable_hardening(iface_target global ubsan_minimal_runtime)` |
 | `static_analyzers` | `pt_enable_clang_tidy`, `pt_enable_cppcheck`, `pt_enable_include_what_you_use` |
-| `cache`, `linker`, `ipo` | `pt_enable_cache()`, `pt_configure_linker(target)`, `pt_enable_ipo()` |
+| `cache`, `linker`, `ipo` | `pt_enable_cache()` (`CACHE_OPTION`: `ccache`, `sccache` or `kache`), `pt_configure_linker(target)` (`PT_USER_LINKER_OPTION`, including `MOLD` and `WILD`; `WILD` uses `-fuse-ld=wild` before CMake 4.4, which needs GCC 16+ or Clang with `ld.wild`), `pt_enable_ipo()` |
 | `project_settings` | default build type, `compile_commands.json`, colored diagnostics |
 | `prevent_in_source_builds` | fails configure in the source tree |
 | `cpm` | bootstraps CPM.cmake (`PT_CPM_VERSION`, `PT_CPM_HASH_SUM`) |
@@ -140,6 +140,12 @@ cargo's own default applies, and `run` needs a `default-run` when the package ha
 Extra arguments pass through to cargo, so `just run -- --flag` hands `--flag` to your program and
 `just build --target <triple>` or `just build --example demo` work too.
 
+Set `CARGO_LINKER=mold` or `CARGO_LINKER=wild` (Linux) to link with that linker; the `cargo.just`
+recipes append `-C link-arg=-fuse-ld=<linker>` to your `RUSTFLAGS`. `wild` needs GCC 16+, or Clang
+with an `ld.wild` symlink. For a local compile cache, install [kache](https://github.com/kunobi-ninja/kache)
+and run `kache init`, which sets `RUSTC_WRAPPER` in Cargo's config; C/C++ builds pick it up with
+`-DCACHE_OPTION=kache`.
+
 `deny` checks `licenses bans sources`; set `DENY_CHECKS` to change that, for example
 `DENY_CHECKS=advisories just deny`. The `cargo-deps` action leaves advisories out by default, since
 they fail pull requests for problems the change did not cause. Run them in a scheduled job with
@@ -161,9 +167,9 @@ See [tests/README.md](tests/README.md).
 
 | Action | Inputs | Does |
 | --- | --- | --- |
-| `setup-cpp` | `compiler`, `version`, `cmake-version`, `vcpkg` | installs the compiler (and CMake/Ninja when missing or pinned), exports `CC`/`CXX`, sets up MSVC on Windows; `vcpkg: true` exports `VCPKG_ROOT`, cloning and bootstrapping vcpkg into `RUNNER_TEMP` unless the job already set it |
-| `cmake-build` | `source-dir`, `build-dir`, `build-type`, `preset`, `configure-args`, `test`, `install-prefix`, `ccache`, `cpm-cache` | configure, build, ctest, optional install |
-| `setup-rust` | `toolchain`, `components`, `targets`, `just` | rustup toolchain and targets (a Linux `-musl` target also installs `musl-tools`), cargo cache, optional `just` |
+| `setup-cpp` | `compiler`, `version`, `cmake-version`, `vcpkg`, `linker` | installs the compiler (and CMake/Ninja when missing or pinned), exports `CC`/`CXX`, sets up MSVC on Windows; `linker: mold` or `wild` installs that linker on Linux (a warning elsewhere), and you select it with `PT_USER_LINKER_OPTION`; `vcpkg: true` exports `VCPKG_ROOT`, cloning and bootstrapping vcpkg into `RUNNER_TEMP` unless the job already set it |
+| `cmake-build` | `source-dir`, `build-dir`, `build-type`, `preset`, `configure-args`, `test`, `install-prefix`, `ccache`, `kache`, `cpm-cache` | configure, build, ctest, optional install; `kache: true` caches C/C++ compiles with kache instead of ccache |
+| `setup-rust` | `toolchain`, `components`, `targets`, `just`, `linker` | rustup toolchain and targets (a Linux `-musl` target also installs `musl-tools`), a [kache](https://github.com/kunobi-ninja/kache) compile cache (`RUSTC_WRAPPER`), optional `just`; `linker: mold` or `wild` installs that linker on Linux and appends its flags to `RUSTFLAGS` |
 | `cargo-release` | `target`, `bin`, `bins`, `name`, `archive`, `working-directory`, `cargo-args`, `out-dir`, `release` | `cargo build --release` for one target, package one or several binaries (tar.gz, zip or the bare binary), write a `.sha256`, optionally upload to the tag's release; the `bin-dir` output is the directory holding just the built binaries |
 | `package-nfpm` | `config`, `bin-dir`, `version`, `arch`, `name`, `formats`, `out-dir`, `nfpm-version`, `gpg-key`, `gpg-passphrase`, `release` | installs a pinned, checksum-verified nFPM and builds `<name>.deb` and `<name>.rpm` from your nFPM config plus prebuilt files (for example `cargo-release`'s `bin-dir`), with a `.sha256` each (and optional detached `.asc` GPG signatures via `gpg-key`); the config can use `${PKG_BIN_DIR}`, `${PKG_VERSION}` and `${PKG_ARCH}` (on `contents` entries with `expand: true`); Linux runners only |
 | `package-appimage` | `bin-dir`, `exe`, `desktop-file`, `icon`, `arch`, `name`, `apprun`, `metainfo`, `out-dir`, `appimagetool-version`, `appimagetool-sha256`, `gpg-key`, `gpg-passphrase`, `release` | installs a pinned, checksum-verified appimagetool (and a pinned runtime) and builds `<name>.AppImage` from prebuilt binaries, a desktop file and a PNG icon, with a `.sha256` (and optional detached `.asc` GPG signature via `gpg-key`); every file in `bin-dir` goes to `usr/bin`, and the default `AppRun` starts `exe`, or another binary when the image is invoked under its name (symlink) or given it as the first argument; Linux runners only |
@@ -260,7 +266,7 @@ jobs:
 | --- | --- | --- |
 | `os`, `toolchain`, `build-type` | `["ubuntu-latest"]`, `["stable"]`, `["debug"]` | the matrix axes |
 | `allow-prerelease-failures` | `true` | a `beta` or `nightly` leg can fail without failing the run |
-| `working-directory`, `components`, `targets` | `.`, none, none | where the crate is, and what `setup-rust` installs |
+| `working-directory`, `components`, `targets`, `linker` | `.`, none, none, `default` | where the crate is, and what `setup-rust` installs (`linker`: `mold` or `wild` on Linux) |
 | `test`, `nextest`, `bin`, `args` | `true`, `false`, none, none | run `just test` (or `cargo-nextest` when `nextest: true`), build one binary, extra cargo arguments |
 | `lfs` | `false` | fetch Git LFS files when checking out |
 
@@ -283,9 +289,9 @@ jobs:
 | Input | Default | Does |
 | --- | --- | --- |
 | `targets` | 4 legs (`gcc`, `clang`, `appleclang`, `msvc`) | JSON array of `{os, compiler}` matrix legs |
-| `cmake-version`, `vcpkg` | none, `false` | passed to `setup-cpp` |
+| `cmake-version`, `vcpkg`, `linker` | none, `false`, `default` | passed to `setup-cpp` |
 | `source-dir`, `build-dir`, `build-type`, `preset`, `configure-args` | `.`, `build`, `Release`, none, none | passed to `cmake-build` (per-leg values win when set) |
-| `test`, `install-prefix`, `ccache`, `cpm-cache` | `true`, none, `false`, `false` | passed to `cmake-build` |
+| `test`, `install-prefix`, `ccache`, `kache`, `cpm-cache` | `true`, none, `false`, `false`, `false` | passed to `cmake-build` |
 | `lfs` | `false` | fetch Git LFS files when checking out |
 
 To run `cargo-deny advisories` on a schedule without failing pull requests on upstream advisory

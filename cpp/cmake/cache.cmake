@@ -4,7 +4,7 @@ function(pt_enable_cache)
   set(CACHE_OPTION
       "ccache"
       CACHE STRING "Compiler cache to be used")
-  set(CACHE_OPTION_VALUES "ccache" "sccache")
+  set(CACHE_OPTION_VALUES "ccache" "sccache" "kache")
   set_property(CACHE CACHE_OPTION PROPERTY STRINGS ${CACHE_OPTION_VALUES})
   list(
     FIND
@@ -19,7 +19,8 @@ function(pt_enable_cache)
     )
   endif()
 
-  find_program(CACHE_BINARY NAMES ${CACHE_OPTION_VALUES})
+  # Prefer the selected cache, then fall back to any supported one.
+  find_program(CACHE_BINARY NAMES ${CACHE_OPTION} ${CACHE_OPTION_VALUES})
   if(CACHE_BINARY)
     message(STATUS "${CACHE_BINARY} found and enabled")
     set(CMAKE_CXX_COMPILER_LAUNCHER

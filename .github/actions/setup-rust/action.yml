@@ -1,5 +1,5 @@
 name: Set up Rust
-description: Install a Rust toolchain with rustup, cache cargo output, and optionally install just.
+description: Install a Rust toolchain with rustup, cache compiles with kache, optionally select the mold or wild linker, and optionally install just.
 inputs:
   toolchain:
     description: Toolchain to install and make the default.
@@ -13,6 +13,11 @@ inputs:
   just:
     description: Also install just.
     default: "false"
+  linker:
+    description: >-
+      Linker for Linux builds: default (the system linker), mold or wild. Installs it and appends
+      the flags to RUSTFLAGS for later steps; other platforms keep their linker and log a warning.
+    default: default
 runs:
   using: composite
   steps:
@@ -22,10 +27,12 @@ runs:
         TOOLCHAIN: ${{ inputs.toolchain }}
         COMPONENTS: ${{ inputs.components }}
         TARGETS: ${{ inputs.targets }}
+        LINKER: ${{ inputs.linker }}
         RUNNER_OS: ${{ runner.os }}
+        RUNNER_TEMP: ${{ runner.temp }}
       run: bash "${{ github.action_path }}/install.sh"
-    - name: Cache cargo output
-      uses: Swatinem/rust-cache@v2.9.3
+    - name: Cache compiles with kache
+      uses: kunobi-ninja/kache-action@v1
     - name: Install just
       if: inputs.just == 'true'
       uses: extractions/setup-just@v4.0.0

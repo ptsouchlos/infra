@@ -56,6 +56,14 @@ on:
         description: Cache compilations with ccache.
         type: boolean
         default: false
+      kache:
+        description: Cache C and C++ compiles with kache; use instead of ccache.
+        type: boolean
+        default: false
+      linker:
+        description: "Linux only: install the mold or wild linker (default installs none)."
+        type: string
+        default: default
       cpm-cache:
         description: Cache CPM downloads in .cpm-cache.
         type: boolean
@@ -86,6 +94,7 @@ jobs:
           version: ${{ matrix.version || '' }}
           cmake-version: ${{ matrix.cmake-version || inputs.cmake-version }}
           vcpkg: ${{ inputs.vcpkg }}
+          linker: ${{ inputs.linker }}
       - uses: $/.github/actions/cmake-build
         with:
           source-dir: ${{ inputs.source-dir }}
@@ -96,4 +105,5 @@ jobs:
           test: ${{ inputs.test }}
           install-prefix: ${{ inputs.install-prefix }}
           ccache: ${{ inputs.ccache }}
+          kache: ${{ inputs.kache }}
           cpm-cache: ${{ inputs.cpm-cache }}
