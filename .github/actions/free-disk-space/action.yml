@@ -1,0 +1,24 @@
+name: Free disk space
+description: Delete preinstalled SDKs (.NET, Android, Haskell) from a GitHub-hosted Linux runner to make room for large builds.
+inputs:
+  dotnet:
+    description: Delete the .NET SDKs. Keep them if a later step runs dotnet.
+    default: "true"
+  android:
+    description: Delete the Android SDK and NDK.
+    default: "true"
+  haskell:
+    description: Delete GHC and ghcup.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Delete unused SDKs
+      shell: bash
+      env:
+        DOTNET: ${{ inputs.dotnet }}
+        ANDROID: ${{ inputs.android }}
+        HASKELL: ${{ inputs.haskell }}
+        RUNNER_OS: ${{ runner.os }}
+        RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      run: bash "${{ github.action_path }}/free.sh"
