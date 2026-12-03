@@ -241,6 +241,12 @@ class SetupCppScript(unittest.TestCase):
         self.assertRegex(gh_env, r"VCPKG_ROOT=.*/opt/vcpkg\n")
 
 
+class SetupRustAction(unittest.TestCase):
+    def test_kache_cache_is_keyed_per_job(self):
+        text = (ACTIONS / "setup-rust" / "action.yml").read_text(encoding="utf-8")
+        self.assertRegex(text, r"cache-key-prefix: kache-\$\{\{ github\.job \}\}")
+
+
 class SetupRustScript(unittest.TestCase):
     script = ACTIONS / "setup-rust" / "install.sh"
 

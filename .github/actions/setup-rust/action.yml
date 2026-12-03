@@ -33,6 +33,10 @@ runs:
       run: bash "${{ github.action_path }}/install.sh"
     - name: Cache compiles with kache
       uses: kunobi-ninja/kache-action@v1
+      with:
+        # kache keys the GitHub cache by OS and arch only. Without a per-job prefix, a fast job
+        # (fmt, clippy) saves an empty store first and the jobs that compile skip their save.
+        cache-key-prefix: kache-${{ github.job }}-${{ inputs.toolchain }}
     - name: Install just
       if: inputs.just == 'true'
       uses: extractions/setup-just@v4.0.0
