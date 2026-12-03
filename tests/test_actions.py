@@ -603,6 +603,18 @@ def third_party_refs(text):
             if not ref.startswith("$/")]
 
 
+class AppTokenInputs(unittest.TestCase):
+    # `create-github-app-token` deprecated `app-id`. The App ID variable stays as a fallback so
+    # consumers that have not set the Client ID keep working.
+    def test_workflows_pass_client_id(self):
+        for name in ("release.yml", "update-infra.yml"):
+            with self.subTest(workflow=name):
+                text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+                self.assertNotRegex(text, r"(?m)^\s+app-id: \$\{\{ vars\.")
+                self.assertIn(
+                    "client-id: ${{ vars.INFRA_BOT_CLIENT_ID || vars.INFRA_BOT_APP_ID }}\n", text)
+
+
 class ReusableWorkflowsUseSameCommitActions(unittest.TestCase):
     # A caller runs a reusable workflow under infra's lockfile, which pins a tag like `@v1` to one
     # commit, so `ptsouchlos/infra/.github/actions/<name>@v1` would keep running that commit's
