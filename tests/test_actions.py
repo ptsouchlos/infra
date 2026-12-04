@@ -284,6 +284,11 @@ class SetupRustAction(unittest.TestCase):
         text = (ACTIONS / "setup-rust" / "action.yml").read_text(encoding="utf-8")
         self.assertRegex(text, r"cache-key-prefix: kache-\$\{\{ github\.job \}\}")
 
+    def test_save_cache_defaults_on_and_reaches_kache(self):
+        text = (ACTIONS / "setup-rust" / "action.yml").read_text(encoding="utf-8")
+        self.assertRegex(text, r"(?ms)^  save-cache:\n.*?^    default: \"true\"$")
+        self.assertIn("save-cache: ${{ inputs.save-cache }}", text)
+
 
 class SetupRustScript(unittest.TestCase):
     script = ACTIONS / "setup-rust" / "install.sh"

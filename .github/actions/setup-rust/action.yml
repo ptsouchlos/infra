@@ -18,6 +18,13 @@ inputs:
       Linker for Linux builds: default (the system linker), mold or wild. Installs it and appends
       the flags to RUSTFLAGS for later steps; other platforms keep their linker and log a warning.
     default: default
+  save-cache:
+    description: >-
+      Save the kache store to the GitHub cache when the job ends. Set it to the expression
+      github.event_name != 'pull_request' to make pull requests restore only: they still read the
+      cache their base branch saved, but stop adding their own copies, which can push a repo past
+      GitHub's 10 GB cache limit so the copies evict each other.
+    default: "true"
 runs:
   using: composite
   steps:
@@ -37,6 +44,7 @@ runs:
         # kache keys the GitHub cache by OS and arch only. Without a per-job prefix, a fast job
         # (fmt, clippy) saves an empty store first and the jobs that compile skip their save.
         cache-key-prefix: kache-${{ github.job }}-${{ inputs.toolchain }}
+        save-cache: ${{ inputs.save-cache }}
     - name: Install just
       if: inputs.just == 'true'
       uses: extractions/setup-just@v4.0.0
