@@ -18,6 +18,7 @@ workflows:
         - 'kunobi-ninja/kache-action@v1'
         - 'minikin/cargo-crap@v1'
         - 'softprops/action-gh-release@v3.0.4'
+        - 'softprops/action-gh-release@v3.0.5'
         - 'taiki-e/install-action@v2'
     '.github/workflows/cpp-build.yml':
         - 'actions/cache@v6.1.0'
@@ -50,6 +51,7 @@ workflows:
         - 'extractions/setup-just@v4.0.0'
         - 'kunobi-ninja/kache-action@v1'
         - 'softprops/action-gh-release@v3.0.4'
+        - 'softprops/action-gh-release@v3.0.5'
     '.github/workflows/update-infra.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/create-github-app-token@v3.4.0'
@@ -173,6 +175,11 @@ dependencies:
     'softprops/action-gh-release@v3.0.4':
         ref: 'v3.0.4'
         commit: 'sha1-8a0cd651e5b2365bd640854a3fa5dfc70e4875f3'
+        owner_id: 2242
+        repo_id: 204253808
+    'softprops/action-gh-release@v3.0.5':
+        ref: 'v3.0.5'
+        commit: 'sha1-88b783939ccdbabad21b9a37510aed7fad5f2e60'
         owner_id: 2242
         repo_id: 204253808
     'taiki-e/install-action@v2':
