@@ -11,7 +11,7 @@ workflows:
         - 'actions/setup-python@v7.1.0'
         - 'actions/upload-pages-artifact@v5.0.0'
         - 'bnjbvr/cargo-machete@v0.10.1'
-        - 'embarkstudios/cargo-deny-action@v2.1.4'
+        - 'embarkstudios/cargo-deny-action@v2.1.5'
         - 'extractions/setup-just@v4.0.0'
         - 'hendrikmuhs/ccache-action@v1.2.26'
         - 'ilammy/msvc-dev-cmd@v1.13.0'
@@ -31,7 +31,7 @@ workflows:
     '.github/workflows/rust-advisories.yml':
         - 'actions/checkout@v7.0.1'
         - 'bnjbvr/cargo-machete@v0.10.1'
-        - 'embarkstudios/cargo-deny-action@v2.1.4'
+        - 'embarkstudios/cargo-deny-action@v2.1.5'
     '.github/workflows/rust-build.yml':
         - 'actions/checkout@v7.0.1'
         - 'extractions/setup-just@v4.0.0'
@@ -120,9 +120,9 @@ dependencies:
         commit: 'sha1-431e75731b681a69a4cfdeb1315b505778bb5c70'
         owner_id: 1180019
         repo_id: 420777439
-    'embarkstudios/cargo-deny-action@v2.1.4':
-        ref: 'v2.1.4'
-        commit: 'sha1-81891abc19297b21343b15ef67dc61e4aea74fda'
+    'embarkstudios/cargo-deny-action@v2.1.5':
+        ref: 'v2.1.5'
+        commit: 'sha1-bb119f768ea239e765aeaef5769558d4f21213aa'
         owner_id: 44887257
         repo_id: 228054692
     'extractions/setup-crate@0551596312d4008a6dfbc4d3c38fa20eaef46d2d':
